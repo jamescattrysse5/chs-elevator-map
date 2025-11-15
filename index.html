@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>CHS Elevators Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body, #map { height: 100%; margin: 0; padding: 0; }
+    .loader { position: fixed; left: 10px; top: 10px; padding: 6px; background: #fff; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="loader" class="loader">Loading… geocoding addresses…</div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Embedded elevator data:
+    const DATA = [
+      {"name":"Administrative office - CHS Farmers Elevator","address":"1100 A Ave PO Box 20","city":"Circle","state":"MT","zip":"59215","phone":"800-270-2326","source_url":"https://www.chsfarmerselevator.com/locations/"},
+      {"name":"Brockton facility - CHS Farmers Elevator","address":"RR Ave","city":"Brockton","state":"MT","zip":"59213","phone":"406-786-3221","source_url":"https://www.chsfarmerselevator.com/locations/"},
+      {"name":"Circle facility - CHS Farmers Elevator","address":"1105 A Avenue","city":"Circle","state":"MT","zip":"59215","phone":"406-485-3313","source_url":"https://www.chsfarmerselevator.com/locations/"},
+      {"name":"Glasgow facility - CHS Farmers Elevator","address":"225 Railroad Alley","city":"Glasgow","state":"MT","zip":"59230","phone":"406-228-4422","source_url":"https://www.chsfarmerselevator.com/locations/"},
+      {"name":"Glendive - Downtown Elevator - CHS Farmers Elevator","address":"12 Hwy 16","city":"Glendive","state":"MT","zip":"59330","phone":"406-377-8311","source_url":"https://www.chsfarmerselevator.com/locations/"},
+      {"name":"Glendive - Shuttle - CHS Farmers Elevator","address":"320 Highway 16","city":"Glendive","state":"MT","zip":"59330","phone":"406-377-8312","source_url":"https://www.chsfarmerselevator.com/locations/"},
+      {"name":"Miles City - Seed Plant - CHS Farmers Elevator","address":"8 Herzog Rd","city":"Miles City","state":"MT","zip":"59301","phone":"406-234-4760","source_url":"https://www.chsfarmerselevator.com/locations/"},
+      {"name":"Richey - Petro/Feed - CHS Farmers Elevator","address":"311 RR Ave / 101 Wheat Ave","city":"Richey","state":"MT","zip":"59259","phone":"406-485-3224","source_url":"https://www.chsfarmerselevator.com/locations/"},
+      {"name":"Wolf Point elevator - CHS Farmers Elevator","address":"219 E Blaine St","city":"Wolf Point","state":"MT","zip":"59201","phone":"406-485-3226","source_url":"https://www.chsfarmerselevator.com/locations/"},
+      {"name":"Macon shuttle - CHS Farmers Elevator","address":"6134 MT Highway 13","city":"Macon","state":"MT","zip":"59201","phone":"406-485-3334","source_url":"https://www.chsfarmerselevator.com/locations/"},
+      {"name":"Holyoke Elevator - CHS High Plains","address":"249 W. Denver","city":"Holyoke","state":"CO","zip":"80734","phone":"970-854-2254","source_url":"https://www.chshighplains.com/grain/grain-locations/"},
+      {"name":"Holyoke Shuttle - CHS High Plains","address":"22944 CR 41","city":"Holyoke","state":"CO","zip":"80734","phone":"970-854-3554","source_url":"https://www.chshighplains.com/grain/grain-locations/"},
+      {"name":"Hyde - CHS High Plains","address":"39143 CR YY","city":"Otis","state":"CO","zip":"80743","phone":"970-848-5431","source_url":"https://www.chshighplains.com/grain/grain-locations/"},
+      {"name":"Idalia - CHS High Plains","address":"9100 CR DD","city":"Idalia","state":"CO","zip":"80735","phone":"970-345-7389","source_url":"https://www.chshighplains.com/grain/grain-locations/"},
+      {"name":"Julesburg - CHS High Plains","address":"200 E. Railroad","city":"Julesburg","state":"CO","zip":"80737","phone":"970-474-2479","source_url":"https://www.chshighplains.com/grain/grain-locations/"},
+      {"name":"Merritt Bunker - CHS High Plains","address":"32100 CR 30","city":"Wray","state":"CO","zip":"80758","phone":"970-332-4841","source_url":"https://www.chshighplains.com/grain/grain-locations/"},
+      {"name":"Otis - CHS High Plains","address":"202 S. Washington","city":"Otis","state":"CO","zip":"80743","phone":"970-246-3412","source_url":"https://www.chshighplains.com/grain/grain-locations/"},
+      {"name":"Wray - CHS High Plains","address":"140 WN Railway","city":"Wray","state":"CO","zip":"80758","phone":"970-332-4841","source_url":"https://www.chshighplains.com/grain/grain-locations/"},
+      {"name":"Yuma Elevator - CHS High Plains","address":"102 N. Detroit St.","city":"Yuma","state":"CO","zip":"80759","phone":"970-848-8267","source_url":"https://www.chshighplains.com/grain/grain-locations/"},
+      {"name":"Stateline - CHS High Plains","address":"20807 CR 65","city":"Holyoke","state":"CO","zip":"80734","phone":"970-854-3161","source_url":"https://www.chshighplains.com/grain/grain-locations/"},
+      {"name":"Hazel - CHS Northern Grain","address":"16943 Center Street E","city":"Hazel","state":"MN","zip":"56754","phone":"218-681-5280","source_url":"https://www.chsnortherngrain.com/about/locations/"},
+      {"name":"Mahnomen - CHS Northern Grain","address":"106 S Railway St","city":"Mahnomen","state":"MN","zip":"56557","phone":"218-935-2261","source_url":"https://www.chsnortherngrain.com/about/locations/"},
+      {"name":"Oklee - CHS Northern Grain","address":"806 Elevator Rd","city":"Oklee","state":"MN","zip":"56742","phone":"218-275-2083","source_url":"https://www.chsnortherngrain.com/about/locations/"},
+      {"name":"Warren office - CHS Northern Grain","address":"456 S Main St","city":"Warren","state":"MN","zip":"56762","phone":"218-745-5363","source_url":"https://www.chsnortherngrain.com/"},
+      {"name":"Kadoka - CHS River Plains","address":"1100 S Main St","city":"Kadoka","state":"SD","zip":"57543","phone":"605-837-2235","source_url":"https://www.chsriverplains.com/grain/grain-locations/"},
+      {"name":"Onida - CHS River Plains","address":"305 Cedar Ave","city":"Onida","state":"SD","zip":"57564","phone":"605-258-2687","source_url":"https://www.chsriverplains.com/grain/grain-locations/"},
+      {"name":"Philip - CHS River Plains","address":"300 E Cherry St","city":"Philip","state":"SD","zip":"57567","phone":"877-307-5505","source_url":"https://www.chsriverplains.com/grain/grain-locations/"},
+      {"name":"Pierre - CHS River Plains","address":"1919 E Sioux Ave","city":"Pierre","state":"SD","zip":"57501","phone":"605-224-5935","source_url":"https://www.chsriverplains.com/locations/"}
+    ];
+
+    function cacheKey(addr) { return 'geo:' + addr; }
+
+    async function geocode(addr) {
+      const key = cacheKey(addr);
+      try {
+        const cached = localStorage.getItem(key);
+        if (cached) return JSON.parse(cached);
+      } catch (e) {}
+
+      const q = encodeURIComponent(addr + " USA");
+      const url = "https://nominatim.openstreetmap.org/search?q=" + q + "&format=json&limit=1";
+      try {
+        const r = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        const j = await r.json();
+        if (j && j[0]) {
+          const out = { lat: parseFloat(j[0].lat), lon: parseFloat(j[0].lon) };
+          try { localStorage.setItem(key, JSON.stringify(out)); } catch (e) {}
+          return out;
+        }
+      } catch (e) { console.warn("Geocode error", e); }
+      return null;
+    }
+
+    (async function() {
+      const map = L.map("map").setView([44, -100], 4);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "© OpenStreetMap"
+      }).addTo(map);
+
+      const loader = document.getElementById("loader");
+      const markers = L.layerGroup().addTo(map);
+
+      let done = 0;
+      for (const r of DATA) {
+        const fullAddr = [r.address, r.city, r.state, r.zip].filter(Boolean).join(", ");
+        const geo = await geocode(fullAddr);
+        done++;
+        loader.innerText = `Geocoded ${done} / ${DATA.length}`;
+
+        if (geo) {
+          const m = L.marker([geo.lat, geo.lon]).addTo(markers);
+          const popup = `<strong>${r.name}</strong><br>${fullAddr}<br>Phone: ${r.phone}<br><a href="${r.source_url}" target="_blank">source</a>`;
+          m.bindPopup(popup);
+        }
+      }
+
+      loader.style.display = "none";
+      if (markers.getLayers().length > 0) {
+        map.fitBounds(markers.getBounds(), { padding: [20, 20] });
+      }
+    })();
+  </script>
+</body>
+</html>
